@@ -62,6 +62,31 @@ describe("expandChain", {
     expect_error(expandChain(cars))
     expect_error(expandChain(a = NULL), "Named")
   })
+
+  it("handles parsed expressions with source references", {
+    input <- list(title = "paste(5, alpha)")
+    code <- metaExpr(parse(text = input$title, keep.source = TRUE))
+    expect_identical(
+      capture.output(print(expandChain(code))),
+      "expression(paste(5, alpha))"
+    )
+
+    mr_parsed <- metaReactive2(varname = "mr_parsed", {
+      xtitle <- parse(text = "paste(5, alpha)", keep.source = TRUE)
+      metaExpr({
+        plot(1, xlab = ..(xtitle))
+      })
+    })
+    isolate({
+      expect_identical(
+        capture.output(print(expandChain(mr_parsed()))),
+        c(
+          "mr_parsed <- plot(1, xlab = expression(paste(5, alpha)))",
+          "mr_parsed"
+        )
+      )
+    })
+  })
 })
 
 describe("expansion context", {

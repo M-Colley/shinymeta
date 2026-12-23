@@ -65,6 +65,8 @@ deparseCode <- function(code, width = 500L) {
   code <- comment_flags_to_enclosings(code)
   # Don't include meta classes in the deparsed result
   code <- walk_ast(code, remove_meta_classes)
+  # Don't include source references in the deparsed result
+  code <- remove_srcref(code)
   code_text <- deparse_flatten(code, width = width)
   code_text <- comment_remove_enclosing(code_text)
   oldClass(code_text) <- "shinyMetaDeparsed"
@@ -83,6 +85,21 @@ quo_to_expr <- function(expr) {
 
 remove_meta_classes <- function(expr) {
   remove_class(expr, c("shinyMetaString", "shinyMetaExpr"))
+}
+
+remove_srcref <- function(expr) {
+  if (is.symbol(expr) || is.environment(expr) || rlang::is_missing(expr)) {
+    return(expr)
+  }
+  for (attr_name in c("srcref", "srcfile", "wholeSrcref")) {
+    if (!is.null(attr(expr, attr_name, exact = TRUE))) {
+      attr(expr, attr_name) <- NULL
+    }
+  }
+  if (is.call(expr) || is.expression(expr) || (is.list(expr) && !is.pairlist(expr) && !is.object(expr))) {
+    expr[] <- lapply(expr, remove_srcref)
+  }
+  expr
 }
 
 deparse_flatten <- function(expr, width = 500L) {

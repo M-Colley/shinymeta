@@ -39,4 +39,16 @@ describe("deparsing", isolate({
     )
   })
 
+  it("deparses parsed expressions without source attributes", {
+    parsed <- parse(text = "paste(5, alpha)", keep.source = TRUE)
+    expect_identical(as.character(deparseCode(parsed)), "expression(paste(5, alpha))")
+    expect_identical(as.character(formatCode(parsed)), "expression(paste(5, alpha))")
+
+    nested <- list(expr = parsed)
+    expect_identical(
+      as.character(formatCode(nested)),
+      "list(expr = expression(paste(5, alpha)))"
+    )
+  })
+
 }))
